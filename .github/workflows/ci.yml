@@ -61,10 +61,13 @@ jobs:
       - name: Install WordPress test suite
         # MYSQL_DATABASE で DB が自動生成されているため SKIP_DB_CREATE=true を渡す。
         run: bash bin/install-wp-tests.sh wordpress_test root root 127.0.0.1 ${{ matrix.wp }} true
-      - name: Run PHPUnit
+      # Unit テストは Brain Monkey で WP 関数をスタブするため、WP を読み込まない bootstrap で実行する。
+      - name: Run PHPUnit (unit)
+        run: vendor/bin/phpunit --testsuite unit
+      - name: Run PHPUnit (integration)
         env:
           WP_TESTS_DIR: /tmp/wordpress-tests-lib
-        run: vendor/bin/phpunit --bootstrap tests/phpunit/bootstrap.php
+        run: vendor/bin/phpunit --testsuite integration --bootstrap tests/phpunit/bootstrap.php
 
   plugin-check:
     name: Plugin Check
@@ -89,7 +92,8 @@ jobs:
 
   e2e:
     name: E2E Tests
-    runs-on: ubuntu-latest
+    # ubuntu-latest (26.04) は Playwright の chromium 非対応のため 24.04 に固定。
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
