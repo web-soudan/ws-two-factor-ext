@@ -38,6 +38,15 @@ class WS_Two_Factor_Lock {
 	private static ?WS_Two_Factor_Lock $instance = null;
 
 	/**
+	 * 現在処理中の REST リクエストのルーティング上のメソッド。
+	 *
+	 * `_method` パラメーターや X-HTTP-Method-Override ヘッダーで上書きされた後の値です。
+	 *
+	 * @var string|null
+	 */
+	private ?string $rest_method = null;
+
+	/**
 	 * シングルトン取得。
 	 */
 	public static function get_instance(): self {
@@ -57,6 +66,7 @@ class WS_Two_Factor_Lock {
 		add_action( 'personal_options_update', array( $this, 'prevent_disable_on_profile_save' ), 5 );
 
 		// REST API 経由での削除。
+		add_filter( 'rest_request_before_callbacks', array( $this, 'capture_rest_method' ), 10, 3 );
 		add_filter( 'two_factor_rest_api_can_edit_user', array( $this, 'prevent_disable_via_rest' ), 10, 2 );
 
 		// プロフィール画面への通知表示。
@@ -136,6 +146,24 @@ class WS_Two_Factor_Lock {
 	}
 
 	/**
+	 * REST の permission_callback 実行直前に、実際にルーティングされるメソッドを記録します。
+	 *
+	 * POST + `_method=DELETE` などのメソッド上書きでは $_SERVER['REQUEST_METHOD'] が POST のまま
+	 * DELETE ルートが実行されるため、判定には WP_REST_Request::get_method() の値を使います。
+	 *
+	 * @param mixed           $response 応答（そのまま返します）。
+	 * @param array           $handler  マッチしたハンドラー。
+	 * @param WP_REST_Request $request  リクエスト。
+	 * @return mixed
+	 */
+	public function capture_rest_method( $response, $handler, $request ) {
+		if ( $request instanceof WP_REST_Request ) {
+			$this->rest_method = strtoupper( (string) $request->get_method() );
+		}
+		return $response;
+	}
+
+	/**
 	 * REST API 経由での 2FA プロバイダー削除を非管理者に対してブロックします。
 	 *
 	 * Two Factor の `two_factor_rest_api_can_edit_user` フィルターに乗り、
@@ -156,7 +184,10 @@ class WS_Two_Factor_Lock {
 		}
 
 		// DELETE リクエスト（プロバイダー削除）のみブロック。
-		$method = strtoupper( isset( $_SERVER['REQUEST_METHOD'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) : '' );
+		// メソッド上書きを反映した REST のルーティング上のメソッドで判定する。
+		$method = null !== $this->rest_method
+			? $this->rest_method
+			: strtoupper( isset( $_SERVER['REQUEST_METHOD'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) : '' );
 		if ( 'DELETE' !== $method ) {
 			return $can;
 		}
