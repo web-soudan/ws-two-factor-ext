@@ -15,6 +15,6 @@ class PluginActiveTest extends WP_UnitTestCase {
 	}
 
 	public function test_plugin_version(): void {
-		$this->assertSame( '1.2.0', WS_2FA_EXT_VERSION );
+		$this->assertSame( '1.2.1', WS_2FA_EXT_VERSION );
 	}
 }

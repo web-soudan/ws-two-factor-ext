@@ -1,6 +1,6 @@
 {
   "name": "ws-two-factor-ext",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "WP-CLI commands and enforcement features extending the Two Factor plugin.",
   "private": true,
   "scripts": {
