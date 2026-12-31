@@ -226,6 +226,7 @@ wp 2fa-ex lock-status
 
 | Version | Changes |
 |---|---|
+| 1.2.1 | Security fix: hardened the 2FA lock check for REST API requests |
 | 1.2.0 | Added i18n support — all user-facing strings are now translatable |
 | 1.1.0 | Added non-admin 2FA lock feature (`lock-enable` / `lock-disable` / `lock-status`) |
 | 1.0.0 | Initial release |
